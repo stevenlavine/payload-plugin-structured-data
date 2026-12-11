@@ -189,3 +189,33 @@ describe('product type and shop options', () => {
     })
   })
 })
+
+describe('people option', () => {
+  const postsOnly = { posts: { type: 'WebPage' as const, path: () => '/' } }
+  const groupOf = (result: ReturnType<ReturnType<typeof structuredDataPlugin>>) =>
+    result.collections?.[0]?.fields.find((f) => 'name' in f && f.name === 'structuredData') as unknown as {
+      fields: { name?: string; relationTo?: string }[]
+    }
+
+  test('people off adds no collection and no provider field', () => {
+    const result = structuredDataPlugin({ siteUrl: 'https://a.com', collections: postsOnly })(config)
+    expect(result.collections?.some((c) => c.slug === 'structured-data-people')).toBe(false)
+    expect(groupOf(result).fields.map((f) => f.name)).toEqual(['type', 'disabled', 'preview'])
+  })
+  test('people on adds the collection and a provider field after disabled', () => {
+    const result = structuredDataPlugin({ siteUrl: 'https://a.com', people: true, collections: postsOnly })(config)
+    const people = result.collections?.find((c) => c.slug === 'structured-data-people')
+    expect(people?.admin?.group).toBe('Settings')
+    expect(people?.admin?.useAsTitle).toBe('name')
+    expect(people?.access).toBeUndefined()
+    const group = groupOf(result)
+    expect(group.fields.map((f) => f.name)).toEqual(['type', 'disabled', 'provider', 'preview'])
+    expect(group.fields[2]?.relationTo).toBe('structured-data-people')
+  })
+  test('people on throws if the site already has a structured-data-people collection', () => {
+    const clash = { collections: [{ slug: 'posts', fields: [] }, { slug: 'structured-data-people', fields: [] }] } as never
+    expect(() => structuredDataPlugin({ siteUrl: 'https://a.com', people: true, collections: {} })(clash)).toThrow(
+      'structuredDataPlugin: a collection named "structured-data-people" already exists',
+    )
+  })
+})

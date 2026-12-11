@@ -1,6 +1,7 @@
 import type { Config, Field } from 'payload'
-import { CUSTOM_KEY, documentTypesFor, GROUP_NAME } from './constants.js'
+import { CUSTOM_KEY, documentTypesFor, GROUP_NAME, PEOPLE_SLUG } from './constants.js'
 import { discoverCurrencies } from './currencies.js'
+import { peopleCollection } from './fields/peopleCollection.js'
 import { settingsGlobal } from './fields/settingsGlobal.js'
 import { sidebarGroup } from './fields/sidebarGroup.js'
 import type { ResolvedOptions, ShopOptions, StructuredDataPluginOptions } from './types.js'
@@ -53,7 +54,7 @@ export const structuredDataPlugin =
       if (hasTopLevelField(collection.fields, GROUP_NAME)) {
         throw new Error(`structuredDataPlugin: collection "${collection.slug}" already has a field named "${GROUP_NAME}"`)
       }
-      return { ...collection, fields: [...collection.fields, sidebarGroup(collectionOptions ? documentTypesFor(collectionOptions) : undefined)] }
+      return { ...collection, fields: [...collection.fields, sidebarGroup(collectionOptions ? documentTypesFor(collectionOptions) : undefined, resolved.people === true)] }
     })
 
     for (const slug of Object.keys(resolved.collections)) {
@@ -62,6 +63,13 @@ export const structuredDataPlugin =
           `structuredDataPlugin: collection "${slug}" not found in the Payload config; if another plugin (such as ecommercePlugin) adds this collection, list structuredDataPlugin after it`,
         )
       }
+    }
+
+    if (resolved.people === true) {
+      if (collections.some((c) => c.slug === PEOPLE_SLUG)) {
+        throw new Error(`structuredDataPlugin: a collection named "${PEOPLE_SLUG}" already exists`)
+      }
+      collections.push(peopleCollection())
     }
 
     return {

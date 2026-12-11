@@ -13,7 +13,7 @@ import { StructuredDataPreview } from '../src/render/StructuredDataPreview.js'
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 
 let payload: Payload
-type Tracked = 'events' | 'media' | 'posts'
+type Tracked = 'events' | 'media' | 'pages' | 'posts' | 'structured-data-people'
 const created: { collection: Tracked; id: number | string }[] = []
 
 const track = <T extends { id: number | string }>(collection: Tracked, doc: T): T => {
@@ -265,5 +265,42 @@ describe('StructuredDataPreview', () => {
   test('unsaved document prompts to save', async () => {
     const html = renderToStaticMarkup(await StructuredDataPreview(baseProps({})))
     expect(html).toContain('Save this document')
+  })
+})
+
+describe('people', () => {
+  test('saves a person and links it as a page provider', async () => {
+    const person = track(
+      'structured-data-people',
+      await payload.create({ collection: 'structured-data-people', data: { name: 'Alex Morgan' } }),
+    )
+    const page = track(
+      'pages',
+      await payload.create({ collection: 'pages', data: { title: 'Therapy', slug: 'therapy', structuredData: { provider: person.id } } }),
+    )
+    const read = await payload.findByID({ collection: 'pages', id: page.id, depth: 1 })
+    expect((read.structuredData?.provider as { name?: string }).name).toBe('Alex Morgan')
+  })
+
+  test('a public read cannot see the person', async () => {
+    const person = track(
+      'structured-data-people',
+      await payload.create({ collection: 'structured-data-people', data: { name: 'Private' } }),
+    )
+    await expect(
+      payload.findByID({ collection: 'structured-data-people', id: person.id, overrideAccess: false }),
+    ).rejects.toThrow()
+    const page = track(
+      'pages',
+      await payload.create({ collection: 'pages', data: { title: 'P', slug: 'p', structuredData: { provider: person.id } } }),
+    )
+    const pub = await payload.findByID({ collection: 'pages', id: page.id, depth: 1, overrideAccess: false })
+    expect(pub.structuredData?.provider).toBe(person.id)
+  })
+
+  test('saving and deleting a person outside Next.js still succeeds', async () => {
+    const person = await payload.create({ collection: 'structured-data-people', data: { name: 'Outside Next' } })
+    const deleted = await payload.delete({ collection: 'structured-data-people', id: person.id })
+    expect(deleted.name).toBe('Outside Next')
   })
 })
