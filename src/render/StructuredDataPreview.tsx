@@ -5,6 +5,7 @@ import { documentTypesFor, PRODUCT_TYPE } from '../constants.js'
 import { serializeJsonLd } from '../build/serialize.js'
 import { getPluginOptions } from '../plugin.js'
 import { getSettings } from './getSettings.js'
+import { populateProvider } from './populateProvider.js'
 
 const box: React.CSSProperties = {
   fontSize: 11,
@@ -43,6 +44,7 @@ export async function StructuredDataPreview(props: UIFieldServerProps) {
       doc = data
     }
 
+    doc = await populateProvider(payload, doc)
     const settings = await getSettings(payload)
     const { graph, warnings } = buildStructuredData({ options, settings, collection: collectionSlug as never, doc })
 
