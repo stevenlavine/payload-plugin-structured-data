@@ -6,8 +6,8 @@ import { populateProvider } from './populateProvider.js'
 // The shape of a Payload generated interface: no index signature
 interface Page {
   id: number
-  title: string
   structuredData?: { provider?: number | { id: number; name: string } | null } | null
+  title: string
 }
 
 const payloadWith = (person: unknown) =>
