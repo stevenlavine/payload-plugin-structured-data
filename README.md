@@ -499,7 +499,7 @@ A `Service` with a provider outputs that person in place of the organisation:
 - **Channels.** Only ticked channels are output. "In person" carries the person's address as its place, if they have one.
 - **No provider** picked: the `Service` is exactly as before, with the organisation as provider.
 
-The People list keeps Payload's default access, so only signed-in users can read it. Contact details stay off the public REST and GraphQL APIs. A public page read (`overrideAccess: false`) therefore gets the provider as an ID, not a person. `<StructuredData>` reads the person for you. If you build without React, call `populateProvider` first:
+Only users of your admin user collection (`admin.user`) can read or change the People list. Visitors, and users of other auth collections such as shop customers, cannot. Contact details stay off the public REST and GraphQL APIs. A public page read (`overrideAccess: false`) therefore gets the provider as an ID, not a person. `<StructuredData>` reads the person for you. If you build without React, call `populateProvider` first:
 
 ```ts
 import { buildStructuredData, getPluginOptions, populateProvider } from '@lavinedev/payload-plugin-structured-data'

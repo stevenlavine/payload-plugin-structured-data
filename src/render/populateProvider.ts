@@ -9,16 +9,17 @@ import type { Doc } from '../types.js'
  * see the People list, so on a public page this is the normal case. Never throws: on any failure the
  * document comes back unchanged, and the builder warns and falls back to the organisation.
  */
-export async function populateProvider(payload: Payload, doc: Doc): Promise<Doc> {
+export async function populateProvider<T extends object>(payload: Payload, doc: T): Promise<T> {
   try {
     const options = getPluginOptions(payload.config)
     if (!options) {return doc}
-    const id = readProvider(doc, options)
+    const record = doc as Doc
+    const id = readProvider(record, options)
     if (typeof id !== 'number' && typeof id !== 'string') {return doc}
     const person = await payload.findByID({ collection: PEOPLE_SLUG as never, id, depth: 0, overrideAccess: true })
     if (!person) {return doc}
-    const group = (doc[GROUP_NAME] ?? {}) as Record<string, unknown>
-    return { ...doc, [GROUP_NAME]: { ...group, provider: person } }
+    const group = (record[GROUP_NAME] ?? {}) as Record<string, unknown>
+    return { ...record, [GROUP_NAME]: { ...group, provider: person } } as T
   } catch {
     return doc
   }

@@ -1,14 +1,21 @@
-import type { CollectionConfig } from 'payload'
+import type { Access, CollectionConfig } from 'payload'
 import { PEOPLE_SLUG } from '../constants.js'
 import { revalidatePeopleAfterChange, revalidatePeopleAfterDelete } from '../hooks/revalidatePeople.js'
 
 /**
- * People who can be picked as a page's provider. Default access (signed-in users only) on purpose:
- * the render path reads it through the Local API, so contact details stay off the public API.
+ * Only users of the admin user collection. Payload's default lets a user of any auth collection in,
+ * such as a shop customer, and these details go into public JSON-LD.
+ */
+const adminUsersOnly: Access = ({ req }) => Boolean(req.user) && req.user?.collection === req.payload.config.admin.user
+
+/**
+ * People who can be picked as a page's provider. The render path reads it through the Local API,
+ * so contact details stay off the public API.
  */
 export function peopleCollection(): CollectionConfig {
   return {
     slug: PEOPLE_SLUG,
+    access: { read: adminUsersOnly, create: adminUsersOnly, update: adminUsersOnly, delete: adminUsersOnly },
     labels: { singular: 'Person', plural: 'People' },
     admin: {
       group: 'Settings',

@@ -207,7 +207,6 @@ describe('people option', () => {
     const people = result.collections?.find((c) => c.slug === 'structured-data-people')
     expect(people?.admin?.group).toBe('Settings')
     expect(people?.admin?.useAsTitle).toBe('name')
-    expect(people?.access).toBeUndefined()
     const group = groupOf(result)
     expect(group.fields.map((f) => f.name)).toEqual(['type', 'disabled', 'provider', 'preview'])
     expect(group.fields[2]?.relationTo).toBe('structured-data-people')
@@ -217,5 +216,17 @@ describe('people option', () => {
     expect(() => structuredDataPlugin({ siteUrl: 'https://a.com', people: true, collections: {} })(clash)).toThrow(
       'structuredDataPlugin: a collection named "structured-data-people" already exists',
     )
+  })
+
+  test('only admin users can read or change People', () => {
+    const result = structuredDataPlugin({ siteUrl: 'https://a.com', people: true, collections: postsOnly })(config)
+    const access = result.collections?.find((c) => c.slug === 'structured-data-people')?.access
+    const req = (user: unknown) => ({ req: { user, payload: { config: { admin: { user: 'users' } } } } }) as never
+    for (const op of ['read', 'create', 'update', 'delete'] as const) {
+      const check = access?.[op] as ((args: never) => unknown) | undefined
+      expect(check?.(req({ id: 1, collection: 'users' }))).toBe(true)
+      expect(check?.(req({ id: 2, collection: 'customers' }))).toBe(false)
+      expect(check?.(req(null))).toBe(false)
+    }
   })
 })
