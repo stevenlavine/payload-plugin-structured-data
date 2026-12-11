@@ -68,6 +68,7 @@ Commit the updated `importMap.js` if your project tracks it. Without this step t
 | `search` | `{ urlTemplate: string }` | Adds a `SearchAction` to `WebSite`, for example `https://example.com/search?q={search_term_string}`. Google retired the sitelinks search box in November 2024, so this no longer changes Google results. It is still valid Schema.org, and other tools and AI assistants can read it. |
 | `timeZone` | `string` | IANA time zone for event dates, such as `Europe/London`. A zone stored on the document wins. See [Events](#events). |
 | `shop` | `{ currency?, currencies? }` | Turns on the shop settings and sets the page currency. See [Shops](#shops). |
+| `people` | `boolean` | Adds a People list and a Provider field. See [People and providers](#people-and-providers). |
 | `disabled` | `boolean` | Keeps the fields so your schema stays stable, but outputs nothing. |
 
 ### Collection options
@@ -448,6 +449,69 @@ If the category has a nested-docs `breadcrumbs` array, that is the trail. Otherw
 
 Turning on `shop` adds fields to the settings global. Run `payload generate:types`, then `payload migrate:create` and `payload migrate` on Postgres or SQLite. MongoDB needs nothing. A config with no `shop` option adds no settings fields, and a collection with no `product` block and a type other than `Product` keeps its exact type options.
 
+## People and providers
+
+Turn on `people` to say who gives a service:
+
+```ts
+structuredDataPlugin({
+  siteUrl: process.env.NEXT_PUBLIC_SERVER_URL,
+  people: true,
+  collections: { /* ... */ },
+})
+```
+
+This adds a **People** list under Settings in the admin. Each person has a name (required), job title, email, telephone, town, region, country, two ticks ("Offers this online" and "Offers this in person") and an optional profile page path, such as `/about-us`.
+
+It also adds a **Provider** field to the Structured data sidebar of every configured collection. Pick a person there. The provider is used only when the document's type is `Service`. On any other type it is ignored, with a warning in the preview.
+
+A `Service` with a provider outputs that person in place of the organisation:
+
+```json
+{
+  "@type": "Service",
+  "@id": "https://example.com/therapy#service",
+  "name": "Counselling",
+  "provider": {
+    "@type": "Person",
+    "@id": "https://example.com/about-us#alex-morgan",
+    "name": "Alex Morgan",
+    "url": "https://example.com/about-us",
+    "jobTitle": "Integrative Therapist",
+    "email": "alex@example.com",
+    "telephone": "+441234567890",
+    "address": { "@type": "PostalAddress", "addressLocality": "Ashford", "addressRegion": "Kent", "addressCountry": "GB" },
+    "worksFor": { "@id": "https://example.com/#organization" }
+  },
+  "availableChannel": [
+    { "@type": "ServiceChannel", "name": "Online", "serviceUrl": "https://example.com/therapy" },
+    {
+      "@type": "ServiceChannel",
+      "name": "In person",
+      "serviceLocation": { "@type": "Place", "address": { "@type": "PostalAddress", "addressLocality": "Ashford", "addressRegion": "Kent", "addressCountry": "GB" } }
+    }
+  ]
+}
+```
+
+- **`@id`.** With a profile path, the person's `@id` is `<siteUrl><profilePath>#<name-slug>` and `url` is the profile page. Without one, it is `<siteUrl>/#person-<name-slug>`. The slug is the name in lower case, accents removed, with hyphens between words. If your site already outputs the same person on their profile page, use that `@id` there and the two join into one entity. Two people with the same name share one `@id`.
+- **`worksFor`** links the person to the site organisation, when the settings have a name.
+- **Channels.** Only ticked channels are output. "In person" carries the person's address as its place, if they have one.
+- **No provider** picked: the `Service` is exactly as before, with the organisation as provider.
+
+The People list keeps Payload's default access, so only signed-in users can read it. Contact details stay off the public REST and GraphQL APIs. A public page read (`overrideAccess: false`) therefore gets the provider as an ID, not a person. `<StructuredData>` reads the person for you. If you build without React, call `populateProvider` first:
+
+```ts
+import { buildStructuredData, getPluginOptions, populateProvider } from '@lavinedev/payload-plugin-structured-data'
+
+const page = await populateProvider(payload, doc)
+const { graph } = buildStructuredData({ options: getPluginOptions(payload.config)!, settings, collection: 'pages', doc: page })
+```
+
+`populateProvider` never throws. If the person cannot be read, for example because they were deleted, the document comes back as it was and the `Service` falls back to the organisation, with a warning.
+
+Google shows no rich result for a service provider. The markup is valid Schema.org, and other tools and AI assistants read it.
+
 ## Admin
 
 **Settings.** The plugin adds a global with the slug `structured-data-settings`. In the admin it sits under Settings, then Structured data. It holds:
@@ -471,6 +535,7 @@ Saving the settings revalidates every page (`revalidatePath('/', 'layout')`), so
 
 - A type select. Leave it empty to use the collection default.
 - An "Off for this page" checkbox.
+- With `people` on, a Provider field. See [People and providers](#people-and-providers). Saving or deleting a person revalidates every page, like the settings.
 - A preview of the JSON-LD for the last saved version of the document, with any warnings. Save the document to refresh it.
 
 ## Behaviour
@@ -479,12 +544,12 @@ Saving the settings revalidates every page (`revalidatePath('/', 'layout')`), so
 - **Empty optional field:** the property is left out.
 - **Empty required field:** the whole node is left out. A `BlogPosting` with no headline is skipped, for example.
 - **Empty settings:** no `Organization` or `WebSite` node. Page nodes still render, without the `publisher` link.
-- **Unpopulated relationship** (an ID, not an object): skipped. The plugin does not fetch it. Set `depth` high enough when you load the document.
+- **Unpopulated relationship** (an ID, not an object): skipped. The plugin does not fetch it. Set `depth` high enough when you load the document. The one exception is the provider, which `<StructuredData>` reads for you (see [People and providers](#people-and-providers)).
 - **Warnings** are logged to the console in development only, one per skip, such as `posts/123: BlogPosting skipped, no headline (field "title" is empty)`. They are silent in production. The admin preview shows the same warnings.
 - **Escaping.** The serialised JSON escapes every `<` as `\u003c`, so a value containing `</script>` cannot close the tag.
 - **Absolute URLs.** Every URL in the output is absolute, including media.
 
-The `@id` values are `<siteUrl>/#organization` and `<siteUrl>/#website` for the site, and `<pageUrl>#webpage`, `#article`, `#service`, `#faq` and `#breadcrumb` for a page. Events use `<pageUrl>#event`, or `<pageUrl>#event-<start>` for each date of a page with several. A listings page uses `<listUrl>#itemlist`.
+The `@id` values are `<siteUrl>/#organization` and `<siteUrl>/#website` for the site, and `<pageUrl>#webpage`, `#article`, `#service`, `#faq` and `#breadcrumb` for a page. Events use `<pageUrl>#event`, or `<pageUrl>#event-<start>` for each date of a page with several. A listings page uses `<listUrl>#itemlist`. A provider uses `<siteUrl><profilePath>#<name-slug>`, or `<siteUrl>/#person-<name-slug>` without a profile path.
 
 ## Validation
 
@@ -504,7 +569,7 @@ Google recommends some properties the plugin does not output yet:
 
 ## Database note
 
-The plugin adds a global and a sidebar group to your collections. On Postgres or SQLite, create and run a migration before you deploy:
+The plugin adds a global and a sidebar group to your collections. Turning on `people` also adds a collection and a provider column on each configured collection. On Postgres or SQLite, create and run a migration before you deploy:
 
 ```bash
 payload migrate:create
