@@ -6,6 +6,7 @@ import { buildFaqPage } from './faq.js'
 import { buildItemList } from './itemList.js'
 import { buildPageNode } from './pageNodes.js'
 import { buildProductNodes } from './products.js'
+import { readProvider } from './provider.js'
 import { returnPolicyId } from './shopNodes.js'
 import { buildOrganization, buildWebSite } from './siteNodes.js'
 import { absoluteUrl, readText } from './values.js'
@@ -47,6 +48,10 @@ export function buildStructuredData({ options, settings, collection, doc, list, 
         const type: DocumentType | null = stored ?? (typeof config.type === 'function' ? config.type(doc) : config.type)
         const path = config.path(doc)
         const url = absoluteUrl(options.siteUrl, path)
+        const provider = readProvider(doc, options)
+        if (type && type !== 'Service' && provider !== undefined && provider !== null) {
+          warnings.push(`${ref}: provider ignored, only used when the type is Service`)
+        }
 
         if (type === EVENT_TYPE && !allowed.includes(type)) {
           warnings.push(`${ref}: ${type} skipped, this collection does not allow it (set type: '${type}' or an event block)`)

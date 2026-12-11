@@ -1,6 +1,7 @@
 import type { ArticleLeaf, ServiceLeaf, WebPageLeaf } from 'schema-dts'
 import { DEFAULT_FIELDS } from '../constants.js'
 import type { CollectionOptions, Doc, FieldPath, JsonLdNode, PageField, PageType, ResolvedOptions, Settings } from '../types.js'
+import { buildProvider, readProvider } from './provider.js'
 import { compact, organizationId, websiteId } from './siteNodes.js'
 import { mediaUrl, readFirst, readText } from './values.js'
 
@@ -74,7 +75,18 @@ export function buildPageNode(input: PageNodeInput, warnings: string[]): JsonLdN
       provider: orgRef,
       areaServed: areas.length ? areas : undefined,
     }
-    return compact({ '@type': 'Service', '@id': `${url}#service`, ...props })
+    const node: JsonLdNode = compact({ '@type': 'Service', '@id': `${url}#service`, ...props })
+    const stored = readProvider(doc, options)
+    const person =
+      stored === undefined || stored === null
+        ? null
+        : buildProvider({ person: stored, url, ref, siteUrl: options.siteUrl, hasOrganization }, warnings)
+    if (person) {
+      // Assigning keeps the key where the organisation reference sat, so the property order does not change
+      node.provider = person.provider
+      if (person.availableChannel) {node.availableChannel = person.availableChannel}
+    }
+    return node
   }
 
   const props: Omit<Partial<WebPageLeaf>, '@type' | '@id'> = {

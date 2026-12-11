@@ -129,3 +129,44 @@ describe('buildPageNode', () => {
     })
   })
 })
+
+describe('Service provider', () => {
+  const alex = {
+    id: 1,
+    name: 'Alex Morgan',
+    channels: { online: true },
+    profilePath: '/about-us',
+  }
+  const doc = { ...post, structuredData: { provider: alex } }
+  const serviceBase = { ...base, url: 'https://a.com/therapy', type: 'Service' as const }
+
+  test('a picked person replaces the organisation as provider', () => {
+    const node = buildPageNode({ ...serviceBase, options: { ...options, people: true }, doc }, [])
+    expect(node?.provider).toEqual({
+      '@type': 'Person',
+      '@id': 'https://a.com/about-us#alex-morgan',
+      name: 'Alex Morgan',
+      url: 'https://a.com/about-us',
+      worksFor: { '@id': 'https://a.com/#organization' },
+    })
+    expect(node?.availableChannel).toEqual([{ '@type': 'ServiceChannel', name: 'Online', serviceUrl: 'https://a.com/therapy' }])
+    expect(node?.areaServed).toEqual(['Kent'])
+  })
+
+  test('an unusable provider falls back to the organisation', () => {
+    const warnings: string[] = []
+    const node = buildPageNode(
+      { ...serviceBase, options: { ...options, people: true }, doc: { ...post, structuredData: { provider: 7 } } },
+      warnings,
+    )
+    expect(node?.provider).toEqual({ '@id': 'https://a.com/#organization' })
+    expect(node).not.toHaveProperty('availableChannel')
+    expect(warnings).toHaveLength(1)
+  })
+
+  test('people off: the stored provider is ignored', () => {
+    const node = buildPageNode({ ...serviceBase, doc }, [])
+    expect(node?.provider).toEqual({ '@id': 'https://a.com/#organization' })
+    expect(node).not.toHaveProperty('availableChannel')
+  })
+})
