@@ -12,7 +12,7 @@ const KEEP = [
   'Product', 'ProductGroup', 'Brand', 'AggregateRating', 'Review', 'Rating',
   'ShippingService', 'ShippingConditions', 'DefinedRegion', 'MonetaryAmount', 'ServicePeriod',
   'QuantitativeValue', 'MerchantReturnPolicy', 'OfferShippingDetails', 'ShippingDeliveryTime',
-  'PeopleAudience',
+  'PeopleAudience', 'ServiceChannel',
 ]
 
 const strip = (id) => id.replace(/^schema:/, '')
