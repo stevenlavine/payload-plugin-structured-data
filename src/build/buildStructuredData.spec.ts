@@ -138,3 +138,23 @@ describe('unknown configured type', () => {
     expect(result.warnings).toEqual([])
   })
 })
+
+describe('provider on a non-Service page', () => {
+  const alex = { id: 1, name: 'Alex Morgan' }
+  const page = { id: 25, slug: 'therapy', title: 'Therapy' }
+  const withProvider = { ...page, structuredData: { provider: alex } }
+  const nodeOf = (r: ReturnType<typeof buildStructuredData>) => r.graph?.['@graph'].find((n) => n['@type'] === 'WebPage')
+
+  test('warns and leaves the WebPage unchanged', () => {
+    const people = { ...options, people: true }
+    const result = buildStructuredData({ options: people, settings, collection: 'pages', doc: withProvider })
+    expect(result.warnings).toEqual(['pages/25: provider ignored, only used when the type is Service'])
+    const plain = buildStructuredData({ options: people, settings, collection: 'pages', doc: page })
+    expect(nodeOf(result)).toEqual(nodeOf(plain))
+  })
+
+  test('people off: no warning', () => {
+    const result = buildStructuredData({ options, settings, collection: 'pages', doc: withProvider })
+    expect(result.warnings).toEqual([])
+  })
+})

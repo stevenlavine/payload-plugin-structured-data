@@ -26,7 +26,7 @@ const URL_KEYS = new Set(['@id', 'image', 'item', 'logo', 'mainEntityOfPage', 'p
 
 const graphs = fullGraphs()
 
-const SCENARIOS = ['organization', 'localBusiness', 'blogPosting', 'article', 'service', 'webPage', 'faq', 'breadcrumbs',
+const SCENARIOS = ['organization', 'localBusiness', 'blogPosting', 'article', 'service', 'serviceProvider', 'webPage', 'faq', 'breadcrumbs',
   'event', 'eventRescheduled', 'festivalSession', 'eventDates', 'eventOnline', 'eventHybrid', 'listing',
   'productOneOff', 'productSold', 'productMadeToOrder', 'productMadeToOrderVariants', 'productVariants', 'productReviews',
   'shopPolicies', 'productTwoCurrencies', 'productTwoCurrenciesShop']

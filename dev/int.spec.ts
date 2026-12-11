@@ -10,10 +10,11 @@ import { buildStructuredData } from '../src/build/buildStructuredData.js'
 import { getPluginOptions } from '../src/plugin.js'
 import { StructuredData } from '../src/render/StructuredData.js'
 import { StructuredDataPreview } from '../src/render/StructuredDataPreview.js'
+import { populateProvider } from '../src/render/populateProvider.js'
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 
 let payload: Payload
-type Tracked = 'events' | 'media' | 'posts'
+type Tracked = 'events' | 'media' | 'pages' | 'posts' | 'structured-data-people'
 const created: { collection: Tracked; id: number | string }[] = []
 
 const track = <T extends { id: number | string }>(collection: Tracked, doc: T): T => {
@@ -265,5 +266,104 @@ describe('StructuredDataPreview', () => {
   test('unsaved document prompts to save', async () => {
     const html = renderToStaticMarkup(await StructuredDataPreview(baseProps({})))
     expect(html).toContain('Save this document')
+  })
+})
+
+describe('people', () => {
+  test('saves a person and links it as a page provider', async () => {
+    const person = track(
+      'structured-data-people',
+      await payload.create({ collection: 'structured-data-people', data: { name: 'Alex Morgan' } }),
+    )
+    const page = track(
+      'pages',
+      await payload.create({ collection: 'pages', data: { title: 'Therapy', slug: 'therapy', structuredData: { provider: person.id } } }),
+    )
+    const read = await payload.findByID({ collection: 'pages', id: page.id, depth: 1 })
+    expect((read.structuredData?.provider as { name?: string }).name).toBe('Alex Morgan')
+  })
+
+  test('a public read cannot see the person', async () => {
+    const person = track(
+      'structured-data-people',
+      await payload.create({ collection: 'structured-data-people', data: { name: 'Private' } }),
+    )
+    await expect(
+      payload.findByID({ collection: 'structured-data-people', id: person.id, overrideAccess: false }),
+    ).rejects.toThrow()
+    const page = track(
+      'pages',
+      await payload.create({ collection: 'pages', data: { title: 'P', slug: 'p', structuredData: { provider: person.id } } }),
+    )
+    const pub = await payload.findByID({ collection: 'pages', id: page.id, depth: 1, overrideAccess: false })
+    expect(pub.structuredData?.provider).toBe(person.id)
+  })
+
+  test('saving and deleting a person outside Next.js still succeeds', async () => {
+    const person = await payload.create({ collection: 'structured-data-people', data: { name: 'Outside Next' } })
+    const deleted = await payload.delete({ collection: 'structured-data-people', id: person.id })
+    expect(deleted.name).toBe('Outside Next')
+  })
+})
+
+describe('populateProvider and the render paths', () => {
+  const personData = {
+    name: 'Alex Morgan',
+    jobTitle: 'Integrative Therapist',
+    channels: { online: true, inPerson: true },
+    address: { addressLocality: 'Ashford', addressRegion: 'Kent', addressCountry: 'GB' },
+    profilePath: '/about-us',
+  }
+  const servicePage = async (provider: number | string) =>
+    track(
+      'pages',
+      await payload.create({
+        collection: 'pages',
+        data: { title: 'Therapy', slug: 'therapy', structuredData: { type: 'Service', provider } },
+      }),
+    )
+  const publicRead = (id: number | string) =>
+    payload.findByID({ collection: 'pages', id, depth: 1, overrideAccess: false }) as unknown as Promise<Record<string, unknown>>
+
+  test('fills a provider ID', async () => {
+    const person = track('structured-data-people', await payload.create({ collection: 'structured-data-people', data: personData }))
+    const page = await publicRead((await servicePage(person.id)).id)
+    const filled = await populateProvider(payload, page)
+    expect(((filled.structuredData as { provider: { name: string } }).provider).name).toBe('Alex Morgan')
+  })
+
+  test('leaves a deleted person as the ID, and the builder falls back', async () => {
+    const person = await payload.create({ collection: 'structured-data-people', data: personData })
+    const page = await publicRead((await servicePage(person.id)).id)
+    await payload.delete({ collection: 'structured-data-people', id: person.id })
+    // A deleted person may be nulled on the page by Payload; force the stale-ID case the render path can meet
+    const stale = { ...page, structuredData: { ...(page.structuredData as object), provider: person.id } }
+    const filled = await populateProvider(payload, stale)
+    expect(filled).toBe(stale)
+    const options = getPluginOptions(payload.config)!
+    const { graph, warnings } = buildStructuredData({ options, settings: { name: 'Acme' }, collection: 'pages', doc: filled })
+    const service = graph?.['@graph'].find((n) => n['@type'] === 'Service')
+    expect(service?.provider).toEqual({ '@id': `${options.siteUrl}/#organization` })
+    expect(warnings.some((w) => w.includes('provider skipped, not populated'))).toBe(true)
+  })
+
+  test('StructuredData renders the provider for a public read', async () => {
+    await payload.updateGlobal({ slug: 'structured-data-settings', data: { name: 'Acme' } })
+    const person = track('structured-data-people', await payload.create({ collection: 'structured-data-people', data: personData }))
+    const page = await publicRead((await servicePage(person.id)).id)
+    const html = renderToStaticMarkup(await StructuredData({ config, collection: 'pages', doc: page }))
+    expect(html).toContain('"name":"Alex Morgan"')
+    expect(html).toContain('"ServiceChannel"')
+  })
+
+  test('StructuredDataPreview shows the provider', async () => {
+    await payload.updateGlobal({ slug: 'structured-data-settings', data: { name: 'Acme' } })
+    const person = track('structured-data-people', await payload.create({ collection: 'structured-data-people', data: personData }))
+    const page = await servicePage(person.id)
+    const flat = await payload.findByID({ collection: 'pages', id: page.id, depth: 0 })
+    const props = { collectionSlug: 'pages', data: flat, payload } as unknown as Parameters<typeof StructuredDataPreview>[0]
+    const html = renderToStaticMarkup(await StructuredDataPreview(props))
+    expect(html).toContain('Alex Morgan')
+    expect(html).toContain('ServiceChannel')
   })
 })

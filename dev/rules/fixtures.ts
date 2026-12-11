@@ -157,6 +157,26 @@ const servicePage: Doc = {
   ...dates,
 }
 
+const servicePageWithProvider: Doc = {
+  ...servicePage,
+  id: 22,
+  slug: 'services-therapy',
+  title: 'Counselling and psychotherapy',
+  structuredData: {
+    type: 'Service',
+    provider: {
+      id: 1,
+      name: 'Alex Morgan',
+      jobTitle: 'Integrative Therapist',
+      email: 'alex@example.com',
+      telephone: '+441234567890',
+      address: { addressLocality: 'Ashford', addressRegion: 'Kent', addressCountry: 'GB' },
+      channels: { online: true, inPerson: true },
+      profilePath: '/about-us',
+    },
+  },
+}
+
 const aboutPage: Doc = {
   id: 21,
   slug: 'about',
@@ -407,6 +427,7 @@ export function fullGraphs(): Record<string, JsonLdGraph> {
     blogPosting: build({ collection: 'posts', doc: post }),
     article: build({ collection: 'news', doc: newsItem }),
     service: build({ collection: 'pages', doc: servicePage }),
+    serviceProvider: build({ options: { ...options, people: true }, collection: 'pages', doc: servicePageWithProvider }),
     webPage: build({ collection: 'pages', doc: aboutPage }),
     faq: build({ collection: 'pages', doc: faqPage }),
     breadcrumbs: build({ collection: 'pages', doc: nestedPage }),

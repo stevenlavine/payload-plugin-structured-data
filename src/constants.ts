@@ -1,6 +1,7 @@
 import type { CollectionOptions, DocumentType, EventPlace, FieldPath, PageField } from './types.js'
 
 export const SETTINGS_SLUG = 'structured-data-settings'
+export const PEOPLE_SLUG = 'structured-data-people'
 export const GROUP_NAME = 'structuredData'
 export const CUSTOM_KEY = 'structuredData'
 export const PAGE_TYPES = ['Article', 'BlogPosting', 'Service', 'WebPage'] as const

@@ -84,6 +84,7 @@ export interface Config {
     carts: Cart;
     orders: Order;
     transactions: Transaction;
+    'structured-data-people': StructuredDataPerson;
     'payload-kv': PayloadKv;
     users: User;
     'payload-locked-documents': PayloadLockedDocument;
@@ -111,6 +112,7 @@ export interface Config {
     carts: CartsSelect<false> | CartsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     transactions: TransactionsSelect<false> | TransactionsSelect<true>;
+    'structured-data-people': StructuredDataPeopleSelect<false> | StructuredDataPeopleSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -190,6 +192,10 @@ export interface Post {
      */
     type?: ('Article' | 'BlogPosting' | 'Service' | 'WebPage') | null;
     disabled?: boolean | null;
+    /**
+     * The person who gives this service. Used only when the type is Service.
+     */
+    provider?: (number | null) | StructuredDataPerson;
   };
   updatedAt: string;
   createdAt: string;
@@ -211,6 +217,40 @@ export interface Media {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * People who give your services. Pick one as the provider in a page’s structured data.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "structured-data-people".
+ */
+export interface StructuredDataPerson {
+  id: number;
+  name: string;
+  jobTitle?: string | null;
+  email?: string | null;
+  /**
+   * International format, e.g. +441234567890
+   */
+  telephone?: string | null;
+  address?: {
+    addressLocality?: string | null;
+    addressRegion?: string | null;
+    /**
+     * Two-letter code, e.g. GB
+     */
+    addressCountry?: string | null;
+  };
+  channels?: {
+    online?: boolean | null;
+    inPerson?: boolean | null;
+  };
+  /**
+   * Page about this person, e.g. /about-us. Optional.
+   */
+  profilePath?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -240,6 +280,10 @@ export interface Page {
      */
     type?: ('Article' | 'BlogPosting' | 'Service' | 'WebPage') | null;
     disabled?: boolean | null;
+    /**
+     * The person who gives this service. Used only when the type is Service.
+     */
+    provider?: (number | null) | StructuredDataPerson;
   };
   updatedAt: string;
   createdAt: string;
@@ -288,6 +332,10 @@ export interface Event {
      */
     type?: ('Article' | 'BlogPosting' | 'Service' | 'WebPage' | 'Event') | null;
     disabled?: boolean | null;
+    /**
+     * The person who gives this service. Used only when the type is Service.
+     */
+    provider?: (number | null) | StructuredDataPerson;
   };
   updatedAt: string;
   createdAt: string;
@@ -442,6 +490,10 @@ export interface Product {
      */
     type?: ('Article' | 'BlogPosting' | 'Service' | 'WebPage' | 'Product') | null;
     disabled?: boolean | null;
+    /**
+     * The person who gives this service. Used only when the type is Service.
+     */
+    provider?: (number | null) | StructuredDataPerson;
   };
   updatedAt: string;
   createdAt: string;
@@ -651,6 +703,10 @@ export interface PayloadLockedDocument {
         value: number | Transaction;
       } | null)
     | ({
+        relationTo: 'structured-data-people';
+        value: number | StructuredDataPerson;
+      } | null)
+    | ({
         relationTo: 'users';
         value: number | User;
       } | null);
@@ -715,6 +771,7 @@ export interface PostsSelect<T extends boolean = true> {
     | {
         type?: T;
         disabled?: T;
+        provider?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -748,6 +805,7 @@ export interface PagesSelect<T extends boolean = true> {
     | {
         type?: T;
         disabled?: T;
+        provider?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -796,6 +854,7 @@ export interface EventsSelect<T extends boolean = true> {
     | {
         type?: T;
         disabled?: T;
+        provider?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -901,6 +960,7 @@ export interface ProductsSelect<T extends boolean = true> {
     | {
         type?: T;
         disabled?: T;
+        provider?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -1001,6 +1061,32 @@ export interface TransactionsSelect<T extends boolean = true> {
   cart?: T;
   amount?: T;
   currency?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "structured-data-people_select".
+ */
+export interface StructuredDataPeopleSelect<T extends boolean = true> {
+  name?: T;
+  jobTitle?: T;
+  email?: T;
+  telephone?: T;
+  address?:
+    | T
+    | {
+        addressLocality?: T;
+        addressRegion?: T;
+        addressCountry?: T;
+      };
+  channels?:
+    | T
+    | {
+        online?: T;
+        inPerson?: T;
+      };
+  profilePath?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -61,6 +61,8 @@ export default buildConfig({
     },
     {
       slug: 'pages',
+      // Public read, like a real site: tests read pages the way a visitor's request does
+      access: { read: () => true },
       fields: [
         { name: 'title', type: 'text' },
         { name: 'slug', type: 'text' },
@@ -136,6 +138,7 @@ export default buildConfig({
       siteUrl: process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000',
       timeZone: 'Europe/London',
       shop: { currency: 'GBP' },
+      people: true,
       collections: {
         products: { type: 'Product', path: (doc) => `/products/${doc.slug}` },
         events: {

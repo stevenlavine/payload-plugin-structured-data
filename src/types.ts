@@ -158,6 +158,8 @@ export type StructuredDataPluginOptions = {
   search?: { urlTemplate: string }
   /** Turns on the shop settings (shipping, returns, condition) and sets the currencies */
   shop?: ShopOptions
+  /** Adds a People list and a Provider field; a Service with a provider outputs that person */
+  people?: boolean
   /** Keeps the fields (so the schema stays stable) but outputs nothing */
   disabled?: boolean
 }
@@ -214,6 +216,22 @@ export type Settings = {
   founder?: { name?: string | null; jobTitle?: string | null } | null
   identifiers?: { propertyID?: string | null; value?: string | null }[] | null
   shop?: ShopSettings | null
+}
+
+/** A person from the People list, as Payload returns it */
+export type PersonDoc = {
+  id?: number | string
+  name?: string | null
+  jobTitle?: string | null
+  email?: string | null
+  telephone?: string | null
+  address?: {
+    addressLocality?: string | null
+    addressRegion?: string | null
+    addressCountry?: string | null
+  } | null
+  channels?: { online?: boolean | null; inPerson?: boolean | null } | null
+  profilePath?: string | null
 }
 
 /** A listings page: its own path, an optional heading and the rows to list. Generic on purpose. */

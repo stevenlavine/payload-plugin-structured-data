@@ -1,7 +1,7 @@
 {
  "source": "https://schema.org/version/latest/schemaorg-current-https.jsonld",
  "version": "30.1",
- "fetched": "2026-11-12",
+ "fetched": "2026-12-11",
  "types": {
   "AggregateRating": {
    "parents": [
@@ -7316,6 +7316,86 @@
     "termsOfService": [
      "Text",
      "URL"
+    ],
+    "url": [
+     "URL"
+    ]
+   }
+  },
+  "ServiceChannel": {
+   "parents": [
+    "Intangible",
+    "Thing"
+   ],
+   "properties": {
+    "additionalType": [
+     "Text",
+     "URL"
+    ],
+    "alternateName": [
+     "Text"
+    ],
+    "availableLanguage": [
+     "Language",
+     "Text"
+    ],
+    "description": [
+     "Text",
+     "TextObject"
+    ],
+    "disambiguatingDescription": [
+     "Text"
+    ],
+    "identifier": [
+     "PropertyValue",
+     "Text",
+     "URL"
+    ],
+    "image": [
+     "ImageObject",
+     "URL"
+    ],
+    "mainEntityOfPage": [
+     "CreativeWork",
+     "URL"
+    ],
+    "name": [
+     "Text"
+    ],
+    "owner": [
+     "Organization",
+     "Person"
+    ],
+    "potentialAction": [
+     "Action"
+    ],
+    "processingTime": [
+     "Duration"
+    ],
+    "providesService": [
+     "Service"
+    ],
+    "sameAs": [
+     "URL"
+    ],
+    "serviceLocation": [
+     "Place"
+    ],
+    "servicePhone": [
+     "ContactPoint"
+    ],
+    "servicePostalAddress": [
+     "PostalAddress"
+    ],
+    "serviceSmsNumber": [
+     "ContactPoint"
+    ],
+    "serviceUrl": [
+     "URL"
+    ],
+    "subjectOf": [
+     "CreativeWork",
+     "Event"
     ],
     "url": [
      "URL"

@@ -7,6 +7,7 @@ import { getPluginOptions } from '../plugin.js'
 import type { Doc, ListInput, ReviewsInput } from '../types.js'
 import { logWarnings } from '../log.js'
 import { getSettings } from './getSettings.js'
+import { populateProvider } from './populateProvider.js'
 
 export type StructuredDataProps = {
   config: SanitizedConfig | Promise<SanitizedConfig>
@@ -31,11 +32,12 @@ export async function StructuredData({ config, collection, doc, list, currency, 
       return null
     }
     const settings = await getSettings(payload)
+    const page = doc ? await populateProvider(payload, doc as Doc) : undefined
     const { graph, warnings } = buildStructuredData({
       options,
       settings,
       collection,
-      doc: (doc ?? undefined) as Doc | undefined,
+      doc: page,
       list,
       currency,
       reviews,
